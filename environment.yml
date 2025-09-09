@@ -1,0 +1,19 @@
+name: lucymcp
+channels:
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.12
+  - pip
+  - uvicorn
+  - pip:
+      - mcp
+      - crewai
+      - pydantic>=2
+      - sqlglot
+      - openai>=1.0.0
+      - anthropic>=0.34.0
+  - pyodbc>=5.1.0
+  - sqlalchemy>=2.0.0
+  - python-dotenv>=1.0.0
+  - pytest

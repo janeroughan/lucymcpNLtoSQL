@@ -1,0 +1,5 @@
+[project]
+name = "lucymcp-nl2sql"
+version = "0.1.0"
+description = "MCP server + CrewAI starter for NL→SQL"
+requires-python = ">=3.10"

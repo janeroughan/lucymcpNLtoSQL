@@ -1,0 +1,23 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+  "name": "Debug MCP server (stdio)",
+  "type": "debugpy",
+  "request": "launch",
+  "module": "lucymcp.server",
+  "env": { "PYTHONPATH": "${workspaceFolder}/src" },
+  "console": "integratedTerminal",
+  "justMyCode": true
+    },
+    {
+  "name": "Run CrewAI demo",
+  "type": "debugpy",
+  "request": "launch",
+  "module": "lucymcp.agent_demo",
+  "env": { "PYTHONPATH": "${workspaceFolder}/src" },
+  "console": "integratedTerminal",
+  "justMyCode": true
+    }
+  ]
+}

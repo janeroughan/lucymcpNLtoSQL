@@ -1,0 +1,13 @@
+README.md
+pyproject.toml
+src/lucymcp/__init__.py
+src/lucymcp/agent_demo.py
+src/lucymcp/server.py
+src/lucymcp/tools/nl2sql.py
+src/lucymcp/tools/sql_exec.py
+src/lucymcp_nl2sql.egg-info/PKG-INFO
+src/lucymcp_nl2sql.egg-info/SOURCES.txt
+src/lucymcp_nl2sql.egg-info/dependency_links.txt
+src/lucymcp_nl2sql.egg-info/top_level.txt
+tests/test_nl2sql.py
+tests/test_sql_exec.py
