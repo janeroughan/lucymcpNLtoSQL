@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from mcp.server.fastmcp import FastMCP  # type: ignore
+import sys
 from .tools.nl2sql import nl_to_sql
 from .tools.sql_exec import execute_readonly
 
@@ -34,4 +35,5 @@ def sql_select(sql: str) -> dict:
 
 if __name__ == "__main__":
     # Run over stdio for MCP clients
-    mcp.run()
+  print("[lucy-nl2sql] MCP server starting on stdio. Waiting for client...", file=sys.stderr, flush=True)
+  mcp.run()
