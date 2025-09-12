@@ -6,6 +6,7 @@ from typing import Optional
 
 from .tools.nl2sql import nl_to_sql
 from .tools.sql_exec import execute_readonly
+from .tools.schema import build_schema_hint
 
 try:
     from crewai import Agent, Task, Process, Crew  # type: ignore
@@ -14,13 +15,23 @@ except Exception as e:
 
 
 def main():
-    question = os.getenv("NL2SQL_QUESTION", "top 10 customers by revenue")
-    schema_hint = os.getenv("NL2SQL_SCHEMA", "orders(customer_id, amount)")
+    question = os.getenv("NL2SQL_QUESTION", "How many customers are in this database?")
+    schema_hint_env = os.getenv("NL2SQL_SCHEMA")
+    schema_hint = schema_hint_env or build_schema_hint()
 
     if Agent is None:
         # Fallback: run the tool directly
         sql = nl_to_sql(question, schema_hint)
+        print("Question:", question)
+        print("Schema hint:\n" + schema_hint)
         print("SQL:", sql)
+        try:
+            res = execute_readonly(sql)
+            print("columns=", res.columns)
+            print("rowcount=", res.rowcount)
+            print("preview=", res.rows[:5])
+        except Exception as e:
+            print("Execution failed:", str(e))
         return
 
     # Two-agent flow: translator -> executor

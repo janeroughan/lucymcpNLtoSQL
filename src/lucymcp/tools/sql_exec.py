@@ -39,7 +39,7 @@ except Exception:
 # Load .env if present (local dev)
 try:  # pragma: no cover
     from dotenv import load_dotenv
-    load_dotenv()
+    load_dotenv(override=True)
 except Exception:
     pass
 
@@ -94,6 +94,9 @@ def _build_connection_string() -> str:
     driver = os.getenv("AZURE_SQL_DRIVER", "ODBC Driver 18 for SQL Server")
     auth = os.getenv("AZURE_SQL_AUTH", "SqlPassword")
     tenant = os.getenv("AZURE_SQL_TENANT_ID")  # optional: GUID or domain
+    # Safeguard: if explicit SQL creds are present, force SqlPassword
+    if username and password:
+        auth = "SqlPassword"
     if not server or not database:
         raise RuntimeError("Missing required env vars: AZURE_SQL_SERVER, AZURE_SQL_DATABASE")
     # URL encode driver spaces
@@ -132,8 +135,10 @@ def _build_connection_string() -> str:
         raise RuntimeError(
             "For SqlPassword auth, set AZURE_SQL_USERNAME and AZURE_SQL_PASSWORD; or set AZURE_SQL_AUTH to ActiveDirectoryIntegrated/ActiveDirectoryInteractive."
         )
+    username_enc = quote_plus(username)
+    password_enc = quote_plus(password)
     return (
-        f"mssql+pyodbc://{username}:{password}@{server}:1433/{database}?driver={driver_enc}&Encrypt=yes&TrustServerCertificate=yes"
+        f"mssql+pyodbc://{username_enc}:{password_enc}@{server}:1433/{database}?driver={driver_enc}&Encrypt=yes&TrustServerCertificate=yes&ApplicationIntent=ReadOnly"
     )
 
 
@@ -142,6 +147,9 @@ def get_engine():
         raise RuntimeError("SQLAlchemy is not installed")
     # Peek at auth mode
     auth_mode = os.getenv("AZURE_SQL_AUTH", "SqlPassword")
+    # Safeguard: if explicit SQL creds are present, force SqlPassword
+    if os.getenv("AZURE_SQL_USERNAME") and os.getenv("AZURE_SQL_PASSWORD"):
+        auth_mode = "SqlPassword"
     if auth_mode == "ActiveDirectoryDefault":
         auth_mode = "ActiveDirectoryInteractive"
     conn_str = _build_connection_string()
@@ -173,23 +181,26 @@ def get_engine():
         if not server or not database:
             raise RuntimeError("Missing required env vars: AZURE_SQL_SERVER, AZURE_SQL_DATABASE")
         # Prefer InteractiveBrowser; fall back to Device Code
-        cred = None
         try:
             cred = InteractiveBrowserCredential(tenant_id=tenant, login_hint=login_hint)
-            token = cred.get_token("https://database.windows.net/.default").token
+            token = cred.get_token("https://database.windows.net//.default").token
         except Exception:
             cred = DeviceCodeCredential(tenant_id=tenant, client_id="04b07795-8ddb-461a-bbee-02f9e1bf7b46")  # Azure CLI client id
-            token = cred.get_token("https://database.windows.net/.default").token
-        # 1256 = SQL_COPT_SS_ACCESS_TOKEN
-        attrs_before = {1256: token.encode("utf-8")}
+            token = cred.get_token("https://database.windows.net//.default").token
+        # 1256 = SQL_COPT_SS_ACCESS_TOKEN; expects UTF-16-LE encoded token with null terminator
+        token_bytes = token.encode("utf-16-le") + b"\x00\x00"
+        attrs_before = {1256: token_bytes}
         # Build minimal ODBC string: no Authentication/User/Password/Integrated Security
+        uid_part = ("User Id=" + login_hint + ";") if login_hint else ""
         raw = (
             "Driver={" + driver + "};"
             "Server=tcp:" + server + ",1433;"
             "Database=" + database + ";"
             "Encrypt=yes;"
             "TrustServerCertificate=yes;"
-            "Trusted_Connection=no"
+            "ApplicationIntent=ReadOnly;"
+            + uid_part +
+            ""
         )
         connect_url = "mssql+pyodbc:///?odbc_connect=" + quote_plus(raw)
         return create_engine(connect_url, pool_pre_ping=True, connect_args={"attrs_before": attrs_before})
